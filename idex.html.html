@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEURAL EXAM · FÍSICA I · 2087</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Exo+2:ital,wght@0,100;0,200;0,300;0,400;0,600;1,200&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<style>
+:root{
+  --void:#020408;--deep:#040c14;--surface:#070f1a;--panel:#0a141f;--panel2:#0d1a28;
+  --border:rgba(0,200,255,.12);--border2:rgba(0,200,255,.25);--border3:rgba(0,200,255,.5);
+  --cyan:#00c8ff;--cyan2:#00e5ff;--cyan3:#7de8ff;--cyan-glow:rgba(0,200,255,.15);--cyan-glow2:rgba(0,200,255,.35);
+  --neon:#00ff88;--neon2:#00ffaa;--neon-glow:rgba(0,255,136,.15);
+  --amber:#ffaa00;--amber2:#ffcc44;--amber-glow:rgba(255,170,0,.15);
+  --red:#ff3355;--red2:#ff6677;--red-glow:rgba(255,51,85,.15);
+  --violet:#aa44ff;--violet-glow:rgba(170,68,255,.15);
+  --text:#e0f4ff;--text2:#8ab8cc;--muted:#3a6070;--muted2:#254050;
+  --font-hud:'Orbitron',monospace;--font-ui:'Rajdhani',sans-serif;
+  --font-mono:'Share Tech Mono',monospace;--font-body:'Exo 2',sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--void);color:var(--text);font-family:var(--font-ui);}
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+#scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);animation:scanroll 8s linear infinite;}
+@keyframes scanroll{from{background-position:0 0}to{background-position:0 200px}}
+#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(2,4,8,.85) 100%);}
+.hud-corner{position:fixed;z-index:5;pointer-events:none;width:60px;height:60px;}
+.hud-corner::before,.hud-corner::after{content:'';position:absolute;background:var(--cyan);}
+.hud-corner::before{width:100%;height:1.5px;top:0;left:0;}
+.hud-corner::after{width:1.5px;height:100%;top:0;left:0;}
+.hud-corner.tl{top:16px;left:16px}.hud-corner.tr{top:16px;right:16px;transform:scaleX(-1)}.hud-corner.bl{bottom:16px;left:16px;transform:scaleY(-1)}.hud-corner.br{bottom:16px;right:16px;transform:scale(-1)}
+.hud-corner::before,.hud-corner::after{box-shadow:0 0 8px var(--cyan2);}
+.screen{display:none;position:fixed;inset:0;z-index:10;overflow-y:auto;}
+.screen.active{display:flex;}
+
+/* ══ REGISTER ══ */
+#screen-register{align-items:center;justify-content:center;padding:20px;flex-direction:column;}
+.reg-container{width:100%;max-width:560px;position:relative;animation:hud-appear .8s cubic-bezier(.16,1,.3,1) both;}
+@keyframes hud-appear{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.reg-neural-art{text-align:center;margin-bottom:28px;position:relative;}
+.hex-ring{display:inline-block;width:80px;height:80px;border:1.5px solid var(--cyan);border-radius:50%;position:relative;animation:spin-slow 12s linear infinite;box-shadow:0 0 20px rgba(0,200,255,.3),inset 0 0 20px rgba(0,200,255,.05);}
+.hex-ring::before{content:'';position:absolute;inset:8px;border:1px solid rgba(0,200,255,.3);border-radius:50%;animation:spin-slow 8s linear infinite reverse;}
+.hex-ring .inner-dot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:12px;height:12px;background:var(--cyan);border-radius:50%;box-shadow:0 0 20px var(--cyan2);animation:pulse-dot 2s ease-in-out infinite;}
+@keyframes spin-slow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes pulse-dot{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:1}50%{transform:translate(-50%,-50%) scale(1.5);opacity:.6}}
+.reg-system-id{font-family:var(--font-mono);font-size:.62rem;color:var(--cyan);letter-spacing:.3em;text-transform:uppercase;margin-bottom:4px;opacity:.7;}
+.reg-title{font-family:var(--font-hud);font-size:clamp(1.6rem,4vw,2.5rem);font-weight:800;letter-spacing:.05em;color:var(--text);text-shadow:0 0 30px rgba(0,200,255,.4);margin-bottom:2px;}
+.reg-title span{color:var(--cyan);}
+.reg-subtitle{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);letter-spacing:.2em;}
+.neural-panel{background:linear-gradient(135deg,rgba(10,20,31,.95) 0%,rgba(7,15,26,.98) 100%);border:1px solid var(--border2);border-radius:4px;padding:28px 28px;position:relative;overflow:hidden;}
+.neural-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scan-top 4s ease-in-out infinite;}
+@keyframes scan-top{0%,100%{opacity:.3}50%{opacity:1}}
+.field-row-r{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.hud-field{position:relative;}
+.hud-field label{display:block;font-family:var(--font-mono);font-size:.6rem;letter-spacing:.25em;color:var(--cyan);margin-bottom:7px;opacity:.7;}
+.hud-field input{width:100%;background:rgba(0,200,255,.03);border:1px solid var(--border2);border-radius:2px;padding:11px 14px;color:var(--text);font-family:var(--font-mono);font-size:.88rem;outline:none;transition:border-color .2s,box-shadow .2s,background .2s;caret-color:var(--cyan);}
+.hud-field input:focus{border-color:var(--cyan);background:rgba(0,200,255,.06);box-shadow:0 0 0 2px rgba(0,200,255,.08),0 0 20px rgba(0,200,255,.1);}
+.hud-field input::placeholder{color:var(--muted);}
+.area-label-hud{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.25em;color:var(--cyan);margin-bottom:12px;opacity:.7;}
+.areas-grid-hud{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;}
+.area-node{border:1px solid var(--border2);border-radius:3px;padding:16px 8px 14px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(0,200,255,.02);position:relative;overflow:hidden;}
+.area-node:hover{border-color:var(--cyan);background:var(--cyan-glow);}
+.area-node.selected{border-color:var(--neon);background:var(--neon-glow);box-shadow:0 0 20px rgba(0,255,136,.1);}
+.area-node.selected::after{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;background:var(--neon);box-shadow:0 0 8px var(--neon);}
+.area-node-icon{font-size:1.3rem;margin-bottom:8px;}
+.area-node-name{font-family:var(--font-hud);font-size:.62rem;font-weight:600;color:var(--text);letter-spacing:.05em;margin-bottom:3px;}
+.area-node-sub{font-size:.62rem;color:var(--muted);line-height:1.3;font-family:var(--font-mono);}
+.btn-neural-start{width:100%;padding:15px;background:transparent;border:1px solid var(--muted2);border-radius:3px;color:var(--muted);font-family:var(--font-hud);font-size:.75rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:all .3s;opacity:.4;pointer-events:none;position:relative;overflow:hidden;}
+.btn-neural-start.ready{opacity:1;pointer-events:all;border-color:var(--cyan);color:var(--cyan);}
+.btn-neural-start.ready::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,200,255,.1),transparent);animation:shimmer 2s ease-in-out infinite;}
+.btn-neural-start.ready:hover{background:rgba(0,200,255,.08);box-shadow:0 0 30px rgba(0,200,255,.2);transform:translateY(-1px);}
+@keyframes shimmer{to{left:200%}}
+.reg-stats{display:flex;justify-content:center;gap:28px;margin-top:18px;}
+.reg-stat{text-align:center;font-family:var(--font-mono);}
+.reg-stat-num{font-size:1.2rem;color:var(--cyan);display:block;font-weight:700;}
+.reg-stat-lbl{font-size:.58rem;color:var(--muted);letter-spacing:.15em;}
+
+/* ══ EXAM ══ */
+#screen-exam{flex-direction:column;align-items:stretch;}
+.hud-bar{position:sticky;top:0;z-index:50;height:52px;background:rgba(4,12,20,.92);backdrop-filter:blur(24px);border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:16px;padding:0 20px;flex-shrink:0;}
+.hud-student{font-family:var(--font-mono);font-size:.65rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+.hud-student strong{color:var(--cyan);}
+.hud-prog-wrap{flex:1;display:flex;align-items:center;gap:12px;}
+.hud-q-num{font-family:var(--font-hud);font-size:.65rem;font-weight:700;color:var(--text2);white-space:nowrap;}
+.hud-prog-track{flex:1;height:3px;background:var(--muted2);border-radius:999px;overflow:hidden;position:relative;}
+.hud-prog-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--neon));transition:width .5s cubic-bezier(.16,1,.3,1);box-shadow:0 0 10px var(--cyan);}
+.hud-scores{display:flex;gap:16px;font-family:var(--font-mono);font-size:.72rem;}
+.hud-ok{color:var(--neon);}.hud-err{color:var(--red);}
+.exam-stage{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow-y:auto;}
+.q-wrapper{width:100%;max-width:720px;}
+.timer-hud{display:flex;align-items:center;gap:20px;margin-bottom:20px;}
+.timer-arc{position:relative;width:60px;height:60px;flex-shrink:0;}
+.timer-arc svg{transform:rotate(-90deg);}
+.arc-bg{fill:none;stroke:rgba(0,200,255,.08);stroke-width:3;}
+.arc-fill{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:157;stroke-dashoffset:0;transition:stroke-dashoffset .9s linear;}
+.arc-ok .arc-fill{stroke:var(--cyan);filter:drop-shadow(0 0 4px var(--cyan));}
+.arc-mid .arc-fill{stroke:var(--amber);filter:drop-shadow(0 0 4px var(--amber));}
+.arc-low .arc-fill{stroke:var(--red);filter:drop-shadow(0 0 6px var(--red));animation:pulse-red .5s ease-in-out infinite;}
+@keyframes pulse-red{0%,100%{opacity:1}50%{opacity:.5}}
+.arc-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--font-hud);font-size:1rem;font-weight:700;color:var(--text);}
+.arc-low .arc-num{color:var(--red);}
+.timer-info{font-family:var(--font-mono);font-size:.75rem;color:var(--muted);line-height:1.7;}
+.timer-info strong{color:var(--text2);font-family:var(--font-hud);font-size:.7rem;}
+.q-card{background:linear-gradient(135deg,rgba(10,20,31,.98) 0%,rgba(7,15,26,1) 100%);border:1px solid var(--border2);border-radius:4px;padding:26px 24px;position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s;}
+.q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:4px 4px 0 0;}
+.q-card.T::before{background:linear-gradient(90deg,var(--amber),var(--amber2));box-shadow:0 0 12px var(--amber-glow);}
+.q-card.F::before{background:linear-gradient(90deg,var(--cyan),var(--cyan2));box-shadow:0 0 12px var(--cyan-glow);}
+.q-card.U::before{background:linear-gradient(90deg,var(--violet),#cc88ff);}
+.q-card.C::before{background:linear-gradient(90deg,var(--neon),var(--neon2));box-shadow:0 0 12px var(--neon-glow);}
+.q-card.correct{border-color:rgba(0,255,136,.4);box-shadow:0 0 30px rgba(0,255,136,.08);}
+.q-card.wrong{border-color:rgba(255,51,85,.4);box-shadow:0 0 30px rgba(255,51,85,.08);animation:glitch-shake .3s ease;}
+@keyframes glitch-shake{0%,100%{transform:translate(0)}10%{transform:translate(-3px,1px)}20%{transform:translate(3px,-1px)}30%{transform:translate(-2px,2px)}40%{transform:translate(2px,-2px)}50%{transform:translate(-1px,1px)}}
+.q-corner-tag{position:absolute;top:0;right:0;padding:4px 14px 4px 20px;clip-path:polygon(20px 0%,100% 0%,100% 100%,0% 100%);font-family:var(--font-mono);font-size:.58rem;letter-spacing:.2em;display:flex;align-items:center;gap:8px;}
+.q-card.T .q-corner-tag{background:rgba(255,170,0,.12);color:var(--amber);}
+.q-card.F .q-corner-tag{background:rgba(0,200,255,.12);color:var(--cyan);}
+.q-card.U .q-corner-tag{background:rgba(170,68,255,.12);color:var(--violet);}
+.q-card.C .q-corner-tag{background:rgba(0,255,136,.1);color:var(--neon);}
+.q-tag-dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.q-tema{font-family:var(--font-mono);font-size:.62rem;color:var(--muted);letter-spacing:.15em;margin-bottom:16px;margin-top:6px;}
+.q-text{font-family:var(--font-body);font-size:1.08rem;font-weight:300;line-height:1.7;color:var(--text);margin-bottom:22px;}
+.q-text strong{color:var(--cyan2);font-weight:500;}.q-text em{color:var(--amber);font-style:normal;font-weight:300;}
+.katex{font-size:1.0em!important;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{display:flex;align-items:flex-start;gap:14px;padding:12px 16px;border:1px solid var(--border);border-radius:3px;cursor:pointer;transition:all .18s;background:rgba(0,200,255,.015);user-select:none;position:relative;overflow:hidden;}
+.opt::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,200,255,.0),rgba(0,200,255,.05));opacity:0;transition:opacity .2s;}
+.opt:hover:not(.dis)::before{opacity:1;}
+.opt:hover:not(.dis){border-color:var(--cyan);transform:translateX(2px);}
+.opt-letter{font-family:var(--font-hud);font-size:.65rem;font-weight:700;color:var(--muted);flex-shrink:0;padding-top:3px;min-width:18px;letter-spacing:.05em;}
+.opt-text{font-family:var(--font-body);font-size:.95rem;font-weight:300;line-height:1.55;color:var(--text2);}
+.opt.is-formula .opt-text{font-family:var(--font-mono);font-size:.88rem;color:var(--text);}
+.opt.correct{border-color:rgba(0,255,136,.5);background:rgba(0,255,136,.05);}
+.opt.correct .opt-letter{color:var(--neon);}.opt.correct .opt-text{color:var(--text);}
+.opt.wrong{border-color:rgba(255,51,85,.5);background:rgba(255,51,85,.05);}
+.opt.wrong .opt-letter{color:var(--red);}
+.opt.dis{cursor:default;pointer-events:none;}
+.timeout-badge{display:none;margin-top:14px;padding:10px 16px;border:1px solid rgba(255,51,85,.25);background:rgba(255,51,85,.06);border-radius:3px;font-family:var(--font-mono);font-size:.78rem;color:var(--red);text-align:center;letter-spacing:.1em;}
+.timeout-badge.show{display:block;animation:q-in .3s ease;}
+.tip-box{display:none;margin-top:16px;padding:14px 18px;border-radius:2px;border-left:2px solid var(--cyan);background:rgba(0,200,255,.04);font-family:var(--font-body);font-size:.88rem;font-weight:300;line-height:1.7;color:var(--text2);}
+.tip-box.show{display:block;animation:q-in .3s ease;}
+.tip-box.wrong-tip{border-left-color:var(--red);}.tip-box.ok-tip{border-left-color:var(--neon);}
+.tip-lbl{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.2em;margin-bottom:7px;text-transform:uppercase;}
+.ok-tip .tip-lbl{color:var(--neon);}.wrong-tip .tip-lbl{color:var(--red);}
+.next-row{display:flex;align-items:center;justify-content:space-between;margin-top:20px;min-height:46px;}
+.result-badge{font-family:var(--font-hud);font-size:.7rem;font-weight:700;letter-spacing:.12em;display:flex;align-items:center;gap:8px;}
+.result-badge.ok{color:var(--neon);}.result-badge.err{color:var(--red);}.result-badge.to{color:var(--amber);}
+.btn-next{display:none;align-items:center;gap:10px;padding:11px 28px;border:1px solid var(--cyan);border-radius:2px;background:transparent;color:var(--cyan);font-family:var(--font-hud);font-size:.68rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-next.show{display:flex;animation:q-in .3s ease;}
+.btn-next:hover{background:rgba(0,200,255,.08);box-shadow:0 0 20px rgba(0,200,255,.2);transform:translateX(2px);}
+.btn-next svg{stroke:currentColor;}
+@keyframes q-in{from{opacity:0;transform:translateX(40px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
+
+/* ══ RESULTS ══ */
+#screen-results{flex-direction:column;align-items:center;overflow-y:auto;background:var(--void);}
+.results-wrap{width:100%;max-width:640px;padding:40px 20px 80px;animation:q-in .6s cubic-bezier(.16,1,.3,1) both;}
+.r-hero{text-align:center;margin-bottom:28px;}
+.r-hero-label{font-family:var(--font-mono);font-size:.62rem;color:var(--muted);letter-spacing:.3em;text-transform:uppercase;margin-bottom:8px;}
+.r-hero-score{font-family:var(--font-hud);font-weight:900;font-size:clamp(5.5rem,20vw,9rem);line-height:1;letter-spacing:-.02em;display:block;margin-bottom:4px;}
+.r-hero-score.great{color:var(--neon);text-shadow:0 0 60px rgba(0,255,136,.5);}
+.r-hero-score.mid{color:var(--amber);text-shadow:0 0 60px rgba(255,170,0,.4);}
+.r-hero-score.low{color:var(--red);text-shadow:0 0 60px rgba(255,51,85,.4);}
+.r-hero-pct{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);letter-spacing:.15em;}
+.r-student-name{font-family:var(--font-hud);font-size:.8rem;font-weight:600;color:var(--cyan);letter-spacing:.15em;text-transform:uppercase;margin-top:8px;}
+.r-message{background:rgba(0,200,255,.04);border:1px solid var(--border2);border-left:2px solid var(--cyan);border-radius:3px;padding:14px 18px;font-family:var(--font-body);font-size:.9rem;font-weight:300;line-height:1.7;color:var(--text2);margin-bottom:20px;font-style:italic;}
+.r-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.r-stat-card{background:rgba(0,200,255,.03);border:1px solid var(--border);border-radius:3px;padding:18px 8px;text-align:center;position:relative;overflow:hidden;}
+.r-stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;}
+.r-stat-card.ok::before{background:var(--neon);box-shadow:0 0 8px var(--neon);}
+.r-stat-card.err::before{background:var(--red);box-shadow:0 0 8px var(--red);}
+.r-stat-card.to::before{background:var(--amber);box-shadow:0 0 8px var(--amber);}
+.r-stat-num{font-family:var(--font-hud);font-weight:700;font-size:2.4rem;line-height:1;margin-bottom:4px;}
+.r-stat-card.ok .r-stat-num{color:var(--neon);}.r-stat-card.err .r-stat-num{color:var(--red);}.r-stat-card.to .r-stat-num{color:var(--amber);}
+.r-stat-lbl{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);}
+.r-highlights{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.r-hl{background:rgba(0,200,255,.03);border:1px solid var(--border);border-radius:3px;padding:14px 16px;}
+.r-hl-head{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.r-hl.best .r-hl-head{color:var(--neon);}.r-hl.worst .r-hl-head{color:var(--red);}
+.r-hl-icon{font-size:1rem;}
+.r-hl-tema{font-family:var(--font-body);font-size:.9rem;font-weight:400;color:var(--text);margin-bottom:4px;}
+.r-hl-score{font-family:var(--font-mono);font-size:.68rem;color:var(--muted);}
+.r-breakdown{background:rgba(0,200,255,.02);border:1px solid var(--border);border-radius:4px;padding:18px 18px 12px;margin-bottom:20px;}
+.r-breakdown-title{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.25em;text-transform:uppercase;color:var(--cyan);margin-bottom:18px;opacity:.7;}
+.bd-row{display:flex;align-items:center;gap:10px;margin-bottom:11px;}
+.bd-lbl{font-family:var(--font-body);font-size:.8rem;font-weight:300;font-style:italic;color:var(--text2);min-width:155px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bd-track{flex:1;height:4px;background:rgba(255,255,255,.04);border-radius:999px;overflow:hidden;}
+.bd-bar{height:100%;border-radius:999px;box-shadow:0 0 6px currentColor;}
+.bd-sc{font-family:var(--font-mono);font-size:.68rem;min-width:32px;text-align:right;}
+.sheets-status{margin-bottom:16px;padding:10px 16px;border-radius:3px;font-family:var(--font-mono);font-size:.72rem;letter-spacing:.1em;text-align:center;}
+.sheets-ok{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.25);color:var(--neon);}
+.sheets-err{background:rgba(255,51,85,.06);border:1px solid rgba(255,51,85,.2);color:var(--red);}
+.sheets-saving{background:rgba(255,170,0,.06);border:1px solid rgba(255,170,0,.2);color:var(--amber);}
+.r-actions{display:flex;justify-content:center;}
+.btn-retry{display:inline-flex;align-items:center;gap:10px;padding:14px 36px;border:1px solid var(--cyan);border-radius:3px;background:transparent;color:var(--cyan);font-family:var(--font-hud);font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;}
+.btn-retry::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,200,255,.1),transparent);animation:shimmer 2.5s ease-in-out infinite;}
+.btn-retry:hover{background:rgba(0,200,255,.08);box-shadow:0 0 30px rgba(0,200,255,.25);}
+.neural-toast{position:fixed;bottom:24px;right:24px;padding:10px 20px;background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.3);border-radius:3px;color:var(--neon);font-family:var(--font-mono);font-size:.75rem;letter-spacing:.1em;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none;}
+.neural-toast.show{opacity:1;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--void);}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}::-webkit-scrollbar-thumb:hover{background:var(--cyan);}
+@media(max-width:480px){
+  .r-highlights{grid-template-columns:1fr;}
+  .areas-grid-hud{grid-template-columns:1fr 1fr 1fr;gap:6px;}
+  .area-node{padding:12px 4px 10px;}.area-node-name{font-size:.55rem;}.area-node-sub{display:none;}
+  .hud-bar{padding:0 12px;gap:8px;}.hud-student{max-width:100px;}
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div id="scanlines"></div><div id="vignette"></div>
+<div class="hud-corner tl"></div><div class="hud-corner tr"></div>
+<div class="hud-corner bl"></div><div class="hud-corner br"></div>
+
+<!-- REGISTER -->
+<div class="screen active" id="screen-register">
+  <div class="reg-container">
+    <div class="reg-neural-art">
+      <div style="margin-bottom:14px;"><div class="hex-ring"><div class="inner-dot"></div></div></div>
+      <div class="reg-system-id">NEURAL EXAM SYSTEM · v4.2.3</div>
+      <h1 class="reg-title">FÍSICA <span>I</span></h1>
+      <div class="reg-subtitle">SIMULACRO DE ADMISIÓN · SISTEMA PERUANO</div>
+    </div>
+    <div class="neural-panel">
+      <div class="field-row-r">
+        <div class="hud-field"><label>NOMBRE</label><input id="inp-n" type="text" placeholder="Ej: Ingeniero" autocomplete="off" oninput="chk()" maxlength="50"></div>
+        <div class="hud-field"><label>APELLIDO</label><input id="inp-a" type="text" placeholder="Ej: Samuel" autocomplete="off" oninput="chk()" maxlength="50"></div>
+      </div>
+      <div class="area-label-hud">ÁREA DE POSTULACIÓN</div>
+      <div class="areas-grid-hud">
+        <div class="area-node" onclick="selArea('biomedicas',this)"><div class="area-node-icon">🧬</div><div class="area-node-name">BIOMÉDICAS</div><div class="area-node-sub">Medicina · Enfermería · Farmacia</div></div>
+        <div class="area-node" onclick="selArea('ingenierias',this)"><div class="area-node-icon">⚙️</div><div class="area-node-name">INGENIERÍAS</div><div class="area-node-sub">Civil · Sistemas · Industrial</div></div>
+        <div class="area-node" onclick="selArea('sociales',this)"><div class="area-node-icon">🌐</div><div class="area-node-name">SOCIALES</div><div class="area-node-sub">Derecho · Economía · CCSS</div></div>
+      </div>
+      <button class="btn-neural-start" id="btn-start" onclick="startExam()">INICIAR EXAMEN &nbsp;/&gt;_</button>
+      <div class="reg-stats">
+        <div class="reg-stat"><span class="reg-stat-num">70</span><span class="reg-stat-lbl">PREGUNTAS</span></div>
+        <div class="reg-stat"><span class="reg-stat-num">30</span><span class="reg-stat-lbl">SEG/PREGUNTA</span></div>
+        <div class="reg-stat"><span class="reg-stat-num">100</span><span class="reg-stat-lbl">PUNTOS</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXAM -->
+<div class="screen" id="screen-exam">
+  <div class="hud-bar">
+    <div class="hud-student" id="bar-st">—</div>
+    <div class="hud-prog-wrap">
+      <span class="hud-q-num" id="bar-ctr">1 / 70</span>
+      <div class="hud-prog-track"><div class="hud-prog-fill" id="bar-fill"></div></div>
+    </div>
+    <div class="hud-scores"><span class="hud-ok" id="bar-ok">0 ✓</span><span class="hud-err" id="bar-err">0 ✗</span></div>
+  </div>
+  <div class="exam-stage"><div class="q-wrapper" id="qw"></div></div>
+</div>
+
+<!-- RESULTS -->
+<div class="screen" id="screen-results">
+  <div class="results-wrap">
+    <div class="r-hero">
+      <div class="r-hero-label">RESULTADO FINAL · EXAMEN COMPLETADO</div>
+      <span class="r-hero-score" id="r-score">—</span>
+      <div class="r-hero-pct" id="r-pct">—</div>
+      <div class="r-student-name" id="r-st">—</div>
+    </div>
+    <div class="r-message" id="r-msg">—</div>
+    <div class="r-stats">
+      <div class="r-stat-card ok"><div class="r-stat-num" id="r-ok">0</div><div class="r-stat-lbl">CORRECTAS</div></div>
+      <div class="r-stat-card err"><div class="r-stat-num" id="r-err">0</div><div class="r-stat-lbl">INCORRECTAS</div></div>
+      <div class="r-stat-card to"><div class="r-stat-num" id="r-to">0</div><div class="r-stat-lbl">SIN TIEMPO</div></div>
+    </div>
+    <div class="r-highlights" id="r-hl"></div>
+    <div class="r-breakdown"><div class="r-breakdown-title">◈ RESULTADO POR TEMA</div><div id="r-bk"></div></div>
+    <div id="sheets-status" class="sheets-status" style="display:none"></div>
+    <div class="r-actions"><button class="btn-retry" onclick="retry()">↺ &nbsp;NUEVO INTENTO</button></div>
+  </div>
+</div>
+
+<div class="neural-toast" id="toast"></div>
+
+<script>
+// ============================================================================
+// NEURAL EXAM · FÍSICA I (Versión final - sin cursor, con fórmulas corregidas)
+// ============================================================================
+
+// ----- AUDIO -----
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      // Silencio
+    }
+  }
+  return audioCtx;
+}
+
+function playTone(freq, type = 'sine', dur = 0.08, vol = 0.08, attack = 0.005, decay = 0.05) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + attack);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + dur + decay);
+}
+
+function playUIClick() { playTone(880, 'square', 0.06, 0.04); }
+function playCorrect() {
+  playTone(523, 'sine', 0.12, 0.1);
+  setTimeout(() => playTone(784, 'sine', 0.15, 0.08), 80);
+  setTimeout(() => playTone(1046, 'sine', 0.2, 0.07), 160);
+}
+function playWrong() {
+  playTone(220, 'sawtooth', 0.15, 0.1);
+  setTimeout(() => playTone(180, 'sawtooth', 0.18, 0.08), 100);
+}
+function playNext() { playTone(660, 'sine', 0.07, 0.05, 0.002, 0.04); }
+function playStart() {
+  [440, 550, 660, 880].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.18, 0.06), i * 80));
+}
+function playFinish() {
+  [440, 550, 660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.25, 0.05), i * 60));
+}
+
+// ----- THREE.JS BACKGROUND (sin cambios funcionales) -----
+(function(){
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setClearColor(0x020408, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1000);
+  camera.position.z = 80;
+  
+  const N = 180;
+  const positions = new Float32Array(N * 3);
+  const colors = new Float32Array(N * 3);
+  const sizes = new Float32Array(N);
+  const speeds = [];
+  const c1 = new THREE.Color('#00c8ff');
+  const c2 = new THREE.Color('#00ff88');
+  const c3 = new THREE.Color('#7722aa');
+  
+  for (let i = 0; i < N; i++) {
+    positions[i*3] = (Math.random() - 0.5) * 240;
+    positions[i*3+1] = (Math.random() - 0.5) * 130;
+    positions[i*3+2] = (Math.random() - 0.5) * 60;
+    const t = Math.random();
+    const col = t < 0.5 ? c1.clone().lerp(c2, t*2) : c2.clone().lerp(c3, (t-0.5)*2);
+    colors[i*3] = col.r;
+    colors[i*3+1] = col.g;
+    colors[i*3+2] = col.b;
+    sizes[i] = Math.random() * 2.5 + 0.5;
+    speeds.push({
+      vx: (Math.random() - 0.5) * 0.04,
+      vy: (Math.random() - 0.5) * 0.04,
+      vz: (Math.random() - 0.5) * 0.02,
+      pulse: Math.random() * Math.PI * 2,
+      pulseSpeed: Math.random() * 0.015 + 0.005
+    });
+  }
+  
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  
+  const mat = new THREE.PointsMaterial({
+    vertexColors: true,
+    sizeAttenuation: true,
+    size: 1.5,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+  
+  const lineGeo = new THREE.BufferGeometry();
+  const linePos = new Float32Array(N * N * 3 * 2);
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x00c8ff, transparent: true, opacity: 0.04, blending: THREE.AdditiveBlending, depthWrite: false });
+  const lineSegments = new THREE.LineSegments(lineGeo, lineMat);
+  scene.add(lineSegments);
+  
+  let frame = 0;
+  const THRESH = 38;
+  
+  function animate() {
+    requestAnimationFrame(animate);
+    frame++;
+    for (let i = 0; i < N; i++) {
+      const s = speeds[i];
+      s.pulse += s.pulseSpeed;
+      positions[i*3] += s.vx;
+      positions[i*3+1] += s.vy;
+      positions[i*3+2] += s.vz;
+      if (positions[i*3] > 120) positions[i*3] = -120;
+      if (positions[i*3] < -120) positions[i*3] = 120;
+      if (positions[i*3+1] > 65) positions[i*3+1] = -65;
+      if (positions[i*3+1] < -65) positions[i*3+1] = 65;
+      sizes[i] = (0.5 + Math.sin(s.pulse) * 0.5) * (Math.random() < 0.002 ? 3 : 1.5) + 0.3;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.size.needsUpdate = true;
+    
+    if (frame % 3 === 0) {
+      let li = 0;
+      for (let i = 0; i < N; i++) {
+        for (let j = i+1; j < N; j++) {
+          const dx = positions[i*3] - positions[j*3];
+          const dy = positions[i*3+1] - positions[j*3+1];
+          const dz = positions[i*3+2] - positions[j*3+2];
+          if (Math.abs(dx) < THRESH && Math.abs(dy) < THRESH) {
+            const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+            if (d < THRESH && li < linePos.length - 6) {
+              linePos[li++] = positions[i*3];
+              linePos[li++] = positions[i*3+1];
+              linePos[li++] = positions[i*3+2];
+              linePos[li++] = positions[j*3];
+              linePos[li++] = positions[j*3+1];
+              linePos[li++] = positions[j*3+2];
+            }
+          }
+        }
+      }
+      for (let k = li; k < linePos.length; k++) linePos[k] = 0;
+      lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+    }
+    
+    camera.position.x = Math.sin(frame * 0.003) * 8;
+    camera.position.y = Math.cos(frame * 0.002) * 5;
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+  }
+  animate();
+  
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ----- SCREEN TRANSITIONS -----
+function sw(id) {
+  const current = document.querySelector('.screen.active');
+  const next = document.getElementById(id);
+  if (current === next) return;
+  if (current && typeof gsap !== 'undefined') {
+    gsap.to(current, {
+      opacity: 0, scale: 0.97, duration: 0.3, ease: 'power2.in',
+      onComplete: () => {
+        current.classList.remove('active');
+        current.style.opacity = '';
+        current.style.transform = '';
+        next.classList.add('active');
+        gsap.fromTo(next, { opacity: 0, scale: 1.02 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'power3.out' });
+      }
+    });
+  } else {
+    if (current) current.classList.remove('active');
+    next.classList.add('active');
+  }
+}
+
+// ----- PREGUNTAS (constante) -----
+const QS = [
+  { n:1, t:"T", tm:"Análisis Vectorial", p:"¿Cuál es la diferencia entre magnitud <em>escalar</em> y magnitud <em>vectorial</em>?", o:["El escalar tiene dirección; el vector no","El vector tiene módulo, dirección y sentido; el escalar solo tiene módulo","Ambos se representan con flechas","El escalar siempre es positivo"], a:1, tip:"VECTOR = Módulo + Dirección + Sentido. Escalar = solo número. Ejemplos escalares: temperatura, masa, tiempo. Ejemplos vectoriales: fuerza, velocidad, aceleración." },
+  { n:2, t:"F", tm:"Análisis Vectorial", p:"¿Cuál es la fórmula correcta para calcular el <strong>módulo</strong> de un vector que tiene componente horizontal $A_x$ y componente vertical $A_y$?", o:["$|\\vec{A}| = A_x + A_y$","$|\\vec{A}| = A_x \\cdot A_y$","$|\\vec{A}| = \\sqrt{A_x^2 + A_y^2}$","$|\\vec{A}| = A_x^2 + A_y^2$"], a:2, tip:"Es el teorema de Pitágoras: el módulo es la hipotenusa del triángulo que forman las componentes. Raíz cuadrada SIEMPRE. Tríos útiles: 3-4-5, 6-8-10, 5-12-13, 8-15-17." },
+  { n:3, t:"F", tm:"Análisis Vectorial", p:"Un vector tiene módulo $|\\vec{A}|$ y forma un ángulo $\\theta$ con el eje horizontal. ¿Cuál es su <strong>componente horizontal</strong>?", o:["Componente horizontal $= |\\vec{A}| \\cdot \\sin\\theta$","Componente horizontal $= \\dfrac{|\\vec{A}|}{\\cos\\theta}$","Componente horizontal $= |\\vec{A}| \\cdot \\tan\\theta$","Componente horizontal $= |\\vec{A}| \\cdot \\cos\\theta$"], a:3, tip:"Regla de oro: componente HORIZONTAL → coseno del ángulo. Componente VERTICAL → seno del ángulo. La 'H' de Horizontal y la 'C' de Coseno van juntas." },
+  { n:4, t:"U", tm:"Análisis Vectorial", p:"¿En qué unidad del SI se expresa el módulo de un vector de <strong>posición</strong>?", o:["m/s²","Newton (N)","Metro (m)","Joule (J)"], a:2, tip:"El módulo tiene las MISMAS unidades que el vector original. Posición → metro (m). Velocidad → m/s. Fuerza → Newton (N)." },
+  { n:5, t:"F", tm:"MRU", p:"Un objeto se mueve en MRU (velocidad constante). ¿Qué fórmula relaciona la posición $x$, la velocidad $v$ y el tiempo $t$?", o:["$x = x_0 + v_0 t + \\dfrac{1}{2}at^2$","$x = x_0 + v \\cdot t$","$v = v_0 + a \\cdot t$","$x = \\dfrac{1}{2} g t^2$"], a:1, tip:"En MRU no hay aceleración, entonces desaparece el término con 'a'. La fórmula es lineal: posición = posición inicial + velocidad × tiempo. Si aparece 'a' o 'g' → ya NO es MRU." },
+  { n:6, t:"T", tm:"MRU", p:"En el Movimiento Rectilíneo Uniforme (MRU), ¿qué magnitud permanece <strong>constante</strong>?", o:["La posición","La aceleración (a > 0)","La velocidad","La fuerza neta"], a:2, tip:"MRU = Movimiento Rectilíneo UNIFORME. 'Uniforme' significa que la velocidad NO cambia, es constante. Por eso la aceleración es CERO." },
+  { n:7, t:"U", tm:"MRU", p:"¿Cuál es la unidad de la <strong>velocidad</strong> en el Sistema Internacional (SI)?", o:["km/h","m · s","m/s²","m/s"], a:3, tip:"Velocidad = distancia ÷ tiempo = metros ÷ segundos = m/s. El km/h es de uso cotidiano pero NO es la unidad del SI. Para convertir km/h a m/s: divide entre 3.6." },
+  { n:8, t:"F", tm:"MRUV", p:"En el Movimiento Rectilíneo Uniformemente Variado (MRUV), ¿cuál es la ecuación que relaciona la velocidad final $v$, la velocidad inicial $v_0$, la aceleración $a$ y el tiempo $t$?", o:["$v = \\dfrac{x}{t}$","$v = v_0 + a \\cdot t$","$v = \\dfrac{1}{2} a t^2$","$v = \\sqrt{2gh}$"], a:1, tip:"Esta es la primera ecuación del MRUV. La velocidad cambia de forma lineal con el tiempo (por eso la gráfica v-t es una recta). Si el cuerpo parte del reposo, v₀ = 0 y la fórmula queda: v = a · t." },
+  { n:9, t:"F", tm:"MRUV", p:"¿Cuál es la fórmula de la <strong>posición</strong> en MRUV cuando el cuerpo parte de la posición inicial $x_0 = 0$?", o:["$x = v \\cdot t$","$x = \\dfrac{v^2}{2a}$","$x = v_0 t + \\dfrac{1}{2}at^2$","$x = \\dfrac{1}{2} g t$"], a:2, tip:"Esta es la segunda ecuación del MRUV. Tiene un término cuadrático (t²), por eso la gráfica posición-tiempo es una parábola. Si parte del reposo (v₀ = 0), se simplifica a: x = ½ · a · t²." },
+  { n:10, t:"F", tm:"MRUV", p:"¿Qué ecuación del MRUV usas cuando el problema <strong>no da el tiempo</strong> pero pide la velocidad final?", o:["$v = v_0 + a \\cdot t$","$x = v_0 t + \\dfrac{1}{2}at^2$","$v^2 = v_0^2 + 2 \\cdot a \\cdot x$","$v = \\dfrac{x}{t}$"], a:2, tip:"Esta es la tercera ecuación del MRUV, llamada 'ecuación sin tiempo'. Relaciona velocidad, aceleración y distancia recorrida, sin necesitar el tiempo. Úsala cuando no te dan t." },
+  { n:11, t:"U", tm:"MRUV", p:"¿Cuál es la unidad de la <strong>aceleración</strong> en el Sistema Internacional?", o:["m/s","N · m","m/s²","kg · m/s"], a:2, tip:"Aceleración = cambio de velocidad ÷ tiempo = (m/s) ÷ s = m/s². El cuadrado está en el denominador del tiempo, no en el metro. Se lee 'metros por segundo al cuadrado'." },
+  { n:12, t:"T", tm:"MRUV", p:"La gráfica de velocidad versus tiempo (v-t) de un MRUV tiene la forma de:", o:["Una parábola","Una curva exponencial","Una línea horizontal","Una línea recta inclinada"], a:3, tip:"La pendiente de esa recta inclinada es igual a la aceleración. Si la recta sube hacia arriba → aceleración positiva (el cuerpo acelera). Si baja → aceleración negativa (el cuerpo frena)." },
+  { n:13, t:"U", tm:"Caída Libre", p:"¿Cuál es el valor estándar de la aceleración de la gravedad ($g$) en la superficie terrestre?", o:["8.0 m/s²","9.8 m/s²","10.8 m/s²","12.0 m/s²"], a:1, tip:"g = 9.8 m/s² (en los exámenes peruanos se usa g = 10 m/s² para simplificar los cálculos). Galileo demostró que todos los cuerpos caen con la misma aceleración, independientemente de su masa." },
+  { n:14, t:"F", tm:"Caída Libre", p:"Un objeto cae desde una altura $h$ partiendo del reposo. ¿Cuál es la fórmula para calcular el <strong>tiempo de caída</strong>?", o:["$t = \\dfrac{h}{g}$","$t = \\sqrt{\\dfrac{h}{2g}}$","$t = \\sqrt{\\dfrac{2h}{g}}$","$t = 2 \\cdot h \\cdot g$"], a:2, tip:"Se despeja t de la fórmula h = ½ · g · t². Al despejar: t² = 2h/g, entonces t = √(2h/g). El '2' siempre va arriba (en el numerador). Ejemplo: h = 20 m, g = 10 → t = √(40/10) = √4 = 2 s." },
+  { n:15, t:"F", tm:"Caída Libre", p:"Un objeto cae libremente desde una altura $h$ sin velocidad inicial. ¿Cuál es la fórmula de su <strong>velocidad al llegar al suelo</strong>?", o:["$v = g \\cdot h$","$v = \\sqrt{g \\cdot h}$","$v = \\sqrt{2 \\cdot g \\cdot h}$","$v = 2 \\cdot g \\cdot h$"], a:2, tip:"Se aplica la ecuación sin tiempo: v² = v₀² + 2·a·x. Con v₀ = 0 y a = g: v² = 2·g·h, entonces v = √(2gh). El '2' SIEMPRE acompaña a g·h. Sin el 2, la respuesta sería incorrecta." },
+  { n:16, t:"F", tm:"Caída Libre", p:"Se lanza un objeto verticalmente hacia <strong>arriba</strong> con velocidad inicial $v_0$. ¿Cuál es la fórmula de la <strong>altura máxima</strong> que alcanza?", o:["$h_{\\max} = v_0 \\cdot g$","$h_{\\max} = \\dfrac{v_0^2}{2g}$","$h_{\\max} = \\dfrac{2 \\cdot v_0}{g}$","$h_{\\max} = \\dfrac{v_0}{g^2}$"], a:1, tip:"En la altura máxima la velocidad es cero (v = 0). Aplicando v² = v₀² − 2·g·h y haciendo v = 0: h = v₀²/(2g). Si se duplica v₀, la altura máxima se cuadruplica (relación cuadrática)." },
+  { n:17, t:"T", tm:"Caída Libre", p:"En el punto más alto de un lanzamiento vertical, ¿qué ocurre con la velocidad y con la aceleración?", o:["Ambas son cero","La velocidad es cero, pero la aceleración sigue siendo g = 9.8 m/s² hacia abajo","La velocidad es máxima y la aceleración es cero","La velocidad es igual a g"], a:1, tip:"¡Trampa clásica del examen! En la cima el objeto se detiene un instante (v = 0), PERO la gravedad nunca deja de actuar. La aceleración g = 9.8 m/s² sigue presente en todo momento, incluso en el punto más alto." },
+  { n:18, t:"T", tm:"Movimiento Parabólico", p:"El movimiento parabólico (lanzamiento de proyectil) se puede descomponer en dos movimientos independientes. ¿Cuáles son?", o:["Dos MRUV perpendiculares entre sí","Movimiento Rectilíneo Uniforme (MRU) en la dirección horizontal + MRUV en la dirección vertical","MRU en la dirección vertical + MRUV en la dirección horizontal","Dos MRU paralelos"], a:1, tip:"En la dirección HORIZONTAL no actúa ninguna fuerza horizontal, por lo tanto la velocidad horizontal es constante (MRU). En la dirección VERTICAL actúa la gravedad, causando aceleración constante hacia abajo (MRUV)." },
+  { n:19, t:"F", tm:"Movimiento Parabólico", p:"¿Cuál es la fórmula de la <strong>distancia horizontal total</strong> (alcance) recorrida por un proyectil lanzado con velocidad inicial $v_0$ a un ángulo $\\theta$?", o:["$d_x = \\dfrac{v_0^2 \\cos(2\\theta)}{g}$","$d_x = \\dfrac{v_0 \\sin\\theta}{g}$","$d_x = \\dfrac{v_0^2 \\sin(2\\theta)}{g}$","$d_x = \\dfrac{v_0^2}{g \\cdot \\cos\\theta}$"], a:2, tip:"La clave es sen(2θ). La distancia horizontal es máxima cuando el ángulo es 45°, porque sen(2×45°) = sen(90°) = 1, que es el valor máximo del seno. Dato extra: ángulos de 30° y 60° tienen el MISMO alcance." },
+  { n:20, t:"F", tm:"Movimiento Parabólico", p:"¿Cuál es la fórmula de la <strong>altura máxima</strong> alcanzada por un proyectil lanzado con velocidad inicial $v_0$ a un ángulo $\\theta$?", o:["$h_{\\max} = \\dfrac{v_0^2}{2g}$","$h_{\\max} = \\dfrac{(v_0 \\cos\\theta)^2}{2g}$","$h_{\\max} = \\dfrac{(v_0 \\sin\\theta)^2}{2g}$","$h_{\\max} = \\dfrac{v_0^2 \\sin(2\\theta)}{g}$"], a:2, tip:"Solo la componente VERTICAL de la velocidad (v₀·senθ) determina qué tan alto sube el proyectil. La componente horizontal (v₀·cosθ) no contribuye a la altura. Es como un lanzamiento vertical con velocidad inicial = v₀·senθ." },
+  { n:21, t:"T", tm:"Movimiento Parabólico", p:"En el punto más alto de la trayectoria parabólica de un proyectil, ¿cómo es su velocidad?", o:["La velocidad es cero (el proyectil se detiene por completo)","La velocidad es máxima","Solo tiene velocidad horizontal (la velocidad vertical es cero en ese punto)","Solo tiene velocidad vertical (la velocidad horizontal es cero)"], a:2, tip:"En la cima, la velocidad vertical se hace cero (el proyectil deja de subir), pero la velocidad horizontal se mantiene constante durante todo el vuelo (MRU horizontal). Por eso la velocidad total NO es cero, solo es mínima." },
+  { n:22, t:"U", tm:"Leyes de Newton", p:"¿Cuál es la unidad de la <strong>fuerza</strong> en el Sistema Internacional?", o:["Joule (J)","Watt (W)","Pascal (Pa)","Newton (N)"], a:3, tip:"1 Newton = 1 kg · m/s². Truco para recordar las unidades: J = energía, W = potencia, Pa = presión, N = fuerza. Esta pregunta aparece en prácticamente todos los exámenes de admisión." },
+  { n:23, t:"F", tm:"Leyes de Newton", p:"La Segunda Ley de Newton establece que la fuerza neta que actúa sobre un cuerpo es igual a:", o:["$F_{neta} = \\dfrac{m}{a}$","$F_{neta} = m \\cdot v$","$F_{neta} = m \\cdot a$","$F_{neta} = \\dfrac{a}{m}$"], a:2, tip:"F = m · a es la ecuación fundamental de la Dinámica. Significa: a mayor masa, se necesita mayor fuerza para producir la misma aceleración. O: una misma fuerza aplicada a mayor masa produce menor aceleración." },
+  { n:24, t:"F", tm:"Leyes de Newton", p:"¿Cuál es la fórmula correcta del <strong>peso</strong> ($P$) de un cuerpo de masa $m$?", o:["$P = \\dfrac{m}{g}$","$P = m + g$","$P = m \\cdot g$","$P = \\dfrac{g}{m}$"], a:2, tip:"El peso es una fuerza (la fuerza con que la Tierra atrae al cuerpo): P = m · g. Es un caso particular de F = m · a, donde a = g. Importante: la MASA no cambia, pero el PESO sí (en la Luna g = 1.6 m/s², pesas 6 veces menos)." },
+  { n:25, t:"T", tm:"Leyes de Newton", p:"La Primera Ley de Newton (Ley de Inercia) establece que un cuerpo:", o:["Siempre necesita una fuerza para poder moverse","Mantiene su estado de reposo o de movimiento rectilíneo uniforme mientras la fuerza neta sobre él sea cero","Se acelera cuando su masa disminuye","Ejerce siempre una reacción igual y opuesta"], a:1, tip:"La inercia es la resistencia de los cuerpos a cambiar su estado de movimiento. Sin fuerza neta → sin cambio. Un auto en movimiento tiende a seguir moviéndose; la fricción es la fuerza que lo detiene." },
+  { n:26, t:"T", tm:"Leyes de Newton", p:"La Tercera Ley de Newton (Acción y Reacción) establece que si el cuerpo A ejerce una fuerza sobre el cuerpo B, entonces:", o:["B ejerce una fuerza de mayor magnitud sobre A","B no reacciona si está en reposo","B ejerce sobre A una fuerza de igual magnitud pero en sentido contrario","La fuerza de B sobre A es la mitad de la de A sobre B"], a:2, tip:"Acción y Reacción tienen IGUAL magnitud, MISMA línea de acción, SENTIDO OPUESTO, pero actúan sobre CUERPOS DISTINTOS (por eso no se cancelan). Ejemplo: al caminar, tú empujas el suelo hacia atrás y el suelo te empuja a ti hacia adelante." },
+  { n:27, t:"F", tm:"Estática", p:"¿Cuál es la condición matemática para que un cuerpo esté en <strong>equilibrio estático</strong>?", o:["$\\Sigma F = m \\cdot a$","$\\Sigma F > 0$","$\\Sigma \\vec{F} = 0$ (la suma de todas las fuerzas en cada dirección es cero)","El cuerpo se mueve con velocidad constante distinta de cero"], a:2, tip:"Equilibrio estático: la suma de fuerzas horizontales es cero Y la suma de fuerzas verticales es cero. Si la fuerza neta es cero, el cuerpo no acelera (se queda en reposo o en MRU)." },
+  { n:28, t:"F", tm:"Estática", p:"Un bloque apoyado sobre un plano inclinado a un ángulo $\\theta$. ¿Cuál es la expresión de la <strong>fuerza normal</strong> $N$ (perpendicular a la superficie del plano)?", o:["$N = m \\cdot g$","$N = m \\cdot g \\cdot \\sin\\theta$","$N = m \\cdot g \\cdot \\tan\\theta$","$N = m \\cdot g \\cdot \\cos\\theta$"], a:3, tip:"En un plano inclinado el peso se descompone en dos partes: la componente perpendicular al plano (N = mg·cosθ, que es la normal) y la componente paralela al plano (F∥ = mg·senθ, que tiende a deslizar el bloque). Recuerda: cos para la normal, sen para el deslizamiento." },
+  { n:29, t:"F", tm:"Dinámica Lineal", p:"¿Cuál es la fórmula de la <strong>fuerza de rozamiento</strong> (fricción) $f$?", o:["$f = \\mu \\cdot m$","$f = \\mu \\cdot g$","$f = m \\cdot \\mu^2$","$f = \\mu \\cdot N$"], a:3, tip:"La fricción depende de dos factores: el coeficiente de rozamiento μ (propiedad de las superficies) y la fuerza normal N (cuánto se presionan las superficies). Sin fuerza normal no hay fricción." },
+  { n:30, t:"U", tm:"Dinámica Lineal", p:"¿Cuál es la unidad del coeficiente de rozamiento $\\mu$?", o:["Newton (N)","kg/m","Es adimensional (no tiene unidades)","m/s²"], a:2, tip:"μ = f/N = Newton/Newton → las unidades se cancelan. μ es un número puro, sin unidades. Valores típicos: hielo sobre hielo ≈ 0.03, madera sobre madera ≈ 0.3, goma sobre asfalto ≈ 0.7." },
+  { n:31, t:"T", tm:"Dinámica Lineal", p:"¿Por qué cuesta más trabajo <em>iniciar</em> el movimiento de un objeto que <em>mantenerlo</em> en movimiento?", o:["Porque la masa del objeto aumenta cuando empieza a moverse","Porque el coeficiente de rozamiento estático es mayor que el coeficiente de rozamiento cinético","Porque la gravedad actúa con mayor intensidad al inicio del movimiento","Porque la velocidad inicial genera inercia adicional"], a:1, tip:"Existen dos tipos de rozamiento: estático (cuando el objeto está en reposo) y cinético (cuando ya está en movimiento). Siempre se cumple que μ_estático > μ_cinético. Por eso cuesta más arrancar que mantener el movimiento." },
+  { n:32, t:"F", tm:"Trabajo Mecánico", p:"¿Cuál es la fórmula general del <strong>trabajo mecánico</strong> $W$ realizado por una fuerza $F$ que desplaza un cuerpo una distancia $d$, formando un ángulo $\\theta$ con el desplazamiento?", o:["$W = F \\cdot t$","$W = m \\cdot a \\cdot t$","$W = F \\cdot d \\cdot \\cos\\theta$","$W = \\dfrac{F}{d}$"], a:2, tip:"W = F · d · cosθ. El ángulo θ es entre la dirección de la fuerza y la dirección del desplazamiento. Cuando θ = 0° (fuerza paralela al movimiento): W = F · d (máximo). Cuando θ = 90°: cosθ = 0, entonces W = 0." },
+  { n:33, t:"U", tm:"Trabajo Mecánico", p:"¿Cuál es la unidad del <strong>trabajo mecánico</strong> en el Sistema Internacional?", o:["Newton (N)","Watt (W)","Pascal (Pa)","Joule (J)"], a:3, tip:"1 Joule = 1 Newton × 1 metro = 1 kg · m²/s². El Joule es la unidad tanto del trabajo como de la energía. El Watt es la unidad de potencia (no confundir)." },
+  { n:34, t:"T", tm:"Trabajo Mecánico", p:"¿En qué situación el trabajo realizado por una fuerza sobre un cuerpo es <strong>negativo</strong>?", o:["Cuando la fuerza es perpendicular al desplazamiento (θ = 90°)","Cuando el ángulo entre la fuerza y el desplazamiento es mayor de 90° (fuerza opuesta al movimiento)","Cuando el objeto acelera","El trabajo nunca puede ser negativo"], a:1, tip:"W = F · d · cosθ. Si θ > 90°, entonces cosθ < 0, por lo tanto W < 0. Ejemplo clásico: la fuerza de rozamiento actúa en sentido contrario al movimiento (θ = 180°, cos180° = −1), por eso el rozamiento siempre realiza trabajo negativo." },
+  { n:35, t:"F", tm:"Potencia Mecánica", p:"¿Cuál es la fórmula de la <strong>potencia mecánica</strong> $P$?", o:["$P = F \\cdot d$","$P = m \\cdot a$","$P = W \\cdot t$","$P = \\dfrac{W}{t}$"], a:3, tip:"La potencia es el trabajo realizado por unidad de tiempo: P = W/t. También se puede expresar como P = F · v (fuerza por velocidad). A mayor potencia, se realiza el mismo trabajo en menor tiempo." },
+  { n:36, t:"U", tm:"Potencia Mecánica", p:"¿Cuál es la unidad de la <strong>potencia</strong> en el Sistema Internacional?", o:["Joule (J)","Watt (W)","Newton (N)","Volt (V)"], a:1, tip:"1 Watt = 1 Joule/segundo = 1 J/s. El caballo de vapor (HP) es otra unidad de potencia: 1 HP ≈ 746 W. Una bombilla de 100 W consume 100 joules de energía cada segundo." },
+  { n:37, t:"F", tm:"Energía Mecánica", p:"¿Cuál es la fórmula de la <strong>energía cinética</strong> $E_c$ de un cuerpo de masa $m$ que se mueve con velocidad $v$?", o:["$E_c = m \\cdot v$","$E_c = m \\cdot v^2$","$E_c = \\dfrac{1}{2} m v^2$","$E_c = 2 m v^2$"], a:2, tip:"El factor ½ es ESENCIAL, no lo olvides. Si un auto duplica su velocidad, su energía cinética se cuadruplica (relación con v²). Por eso los accidentes a alta velocidad son mucho más peligrosos que a baja velocidad." },
+  { n:38, t:"F", tm:"Energía Mecánica", p:"¿Cuál es la fórmula de la <strong>energía potencial gravitatoria</strong> $E_p$ de un cuerpo de masa $m$ a una altura $h$?", o:["$E_p = m \\cdot h$","$E_p = m \\cdot g$","$E_p = g \\cdot h$","$E_p = m \\cdot g \\cdot h$"], a:3, tip:"Ep = m · g · h. Las tres variables son obligatorias: masa, gravedad Y altura. Ep depende de la altura respecto a un nivel de referencia (generalmente el suelo). Unidad: Joule (J)." },
+  { n:39, t:"F", tm:"Energía Mecánica", p:"El principio de <strong>conservación de la energía mecánica</strong> (en ausencia de rozamiento) se expresa como:", o:["$E_{c1} = E_{p1}$","$E_{c1} + E_{p1} = E_{c2} + E_{p2}$","$E_c + E_p = m \\cdot g$","$E_{c1} - E_{p1} = 0$"], a:1, tip:"La energía mecánica total (Ec + Ep) se conserva cuando no hay rozamiento. Al bajar: pierde energía potencial y gana energía cinética. Al subir: pierde energía cinética y gana energía potencial. La suma siempre es la misma." },
+  { n:40, t:"U", tm:"Energía Mecánica", p:"¿Cuál es la unidad de la <strong>energía mecánica</strong> en el Sistema Internacional?", o:["Watt (W)","Newton (N)","Joule (J)","Pascal (Pa)"], a:2, tip:"1 Joule = 1 kg · m²/s². El Joule es la unidad de toda forma de energía (cinética, potencial, calor, etc.). El Watt es la unidad de potencia (energía por segundo), no de energía." },
+  { n:41, t:"T", tm:"Energía Mecánica", p:"Una pelota rueda por el suelo y se detiene debido al rozamiento. ¿Qué le ocurre a su energía mecánica?", o:["Se destruye completamente","Se transforma en energía térmica (calor) por efecto del rozamiento","Se conserva porque la energía total siempre se conserva","Se convierte íntegramente en energía potencial"], a:1, tip:"La energía MECÁNICA (Ec + Ep) NO se conserva cuando hay rozamiento. Sin embargo, la energía TOTAL sí se conserva: la energía mecánica perdida se convierte en calor (energía térmica) por efecto del rozamiento. Esto es el principio general de conservación de la energía." },
+  { n:42, t:"C", tm:"Análisis Vectorial", p:"Una fuerza tiene componente horizontal de 6 N y componente vertical de 8 N. ¿Cuál es el módulo de esa fuerza?", o:["14 N","48 N","10 N","7 N"], a:2, tip:"Módulo = √(6² + 8²) = √(36 + 64) = √100 = 10 N. Este es el trío pitagórico 6-8-10 (múltiplo de 3-4-5). Aprende los tríos más comunes: 3-4-5, 6-8-10, 5-12-13, 8-15-17. ¡Ahorrarás mucho tiempo en el examen!" },
+  { n:43, t:"C", tm:"Análisis Vectorial", p:"Un vector de velocidad tiene módulo 20 m/s y forma 30° con el eje horizontal. ¿Cuánto vale su <strong>componente vertical</strong>? (sen 30° = 0.5; cos 30° = 0.87)", o:["17.4 m/s","20 m/s","10 m/s","5 m/s"], a:2, tip:"Componente vertical = módulo × sen(ángulo) = 20 × sen(30°) = 20 × 0.5 = 10 m/s. Recuerda: componente VERTICAL → seno. Componente HORIZONTAL → coseno = 20 × 0.87 = 17.4 m/s." },
+  { n:44, t:"C", tm:"MRU", p:"Un tren viaja en MRU y recorre 450 m en 30 s. ¿Cuál es su velocidad?", o:["10 m/s","15 m/s","20 m/s","25 m/s"], a:1, tip:"En MRU: v = distancia ÷ tiempo = 450 m ÷ 30 s = 15 m/s (equivale a 54 km/h). En MRU la velocidad es constante, por eso basta con dividir la distancia total entre el tiempo total." },
+  { n:45, t:"C", tm:"MRUV", p:"Un auto parte del reposo y acelera uniformemente con $a = 5$ m/s². ¿Cuál es su velocidad luego de 6 segundos?", o:["11 m/s","25 m/s","30 m/s","150 m/s"], a:2, tip:"v = v₀ + a·t = 0 + 5 × 6 = 30 m/s (equivale a 108 km/h). v₀ = 0 porque el auto parte del reposo. Si el tiempo fuera el doble (12 s), la velocidad también sería el doble (60 m/s)." },
+  { n:46, t:"C", tm:"MRUV", p:"Un objeto parte del reposo ($v_0 = 0$) con aceleración $a = 4$ m/s². ¿Qué distancia recorre en 5 segundos?", o:["20 m","40 m","50 m","100 m"], a:2, tip:"x = v₀·t + ½·a·t² = 0 + ½ × 4 × 25 = 50 m. Como v₀ = 0, desaparece el primer término. El factor ½ es OBLIGATORIO. Sin él obtendrías 100 m, que es la respuesta trampa D." },
+  { n:47, t:"C", tm:"MRUV", p:"Un auto circula a 36 m/s y frena hasta detenerse completamente en 9 s. ¿Cuál es su desaceleración?", o:["−2 m/s²","−4 m/s²","−5 m/s²","−9 m/s²"], a:1, tip:"a = (v − v₀) ÷ t = (0 − 36) ÷ 9 = −36 ÷ 9 = −4 m/s². El signo negativo indica que la aceleración es contraria al movimiento (el auto frena). En magnitud, la desaceleración es 4 m/s²." },
+  { n:48, t:"C", tm:"Caída Libre", p:"Un objeto cae libremente desde una altura de 125 m ($g = 10$ m/s²). ¿Cuántos segundos tarda en llegar al suelo?", o:["3 s","4 s","5 s","6 s"], a:2, tip:"t = √(2h/g) = √(2 × 125 / 10) = √(250/10) = √25 = 5 s. Verificación: h = ½ × 10 × 25 = 125 m ✓. Siempre es buena práctica verificar sustituyendo el resultado de vuelta en la fórmula original." },
+  { n:49, t:"C", tm:"Caída Libre", p:"Un objeto cae libremente durante 4 segundos ($g = 10$ m/s²). ¿Con qué velocidad impacta el suelo?", o:["20 m/s","40 m/s","80 m/s","160 m/s"], a:1, tip:"v = g · t = 10 × 4 = 40 m/s (equivale a 144 km/h). En caída libre la velocidad inicial es cero (v₀ = 0), así que v = g · t directamente. A mayor tiempo de caída, mayor velocidad de impacto." },
+  { n:50, t:"C", tm:"Caída Libre", p:"Se lanza una piedra verticalmente hacia arriba con $v_0 = 30$ m/s ($g = 10$ m/s²). ¿Qué altura máxima alcanza?", o:["15 m","30 m","45 m","60 m"], a:2, tip:"h_max = v₀² ÷ (2g) = (30)² ÷ (2 × 10) = 900 ÷ 20 = 45 m. Si se lanzara con el doble de velocidad (60 m/s), la altura sería cuatro veces mayor (180 m), porque la relación es cuadrática." },
+  { n:51, t:"C", tm:"Movimiento Parabólico", p:"Un proyectil se lanza con $v_0 = 40$ m/s a un ángulo de 45°. ¿Cuál es la distancia horizontal total que recorre? ($g = 10$ m/s², sen 90° = 1)", o:["80 m","120 m","160 m","200 m"], a:2, tip:"d_x = v₀² · sen(2θ) ÷ g = (40)² × sen(90°) ÷ 10 = 1600 × 1 ÷ 10 = 160 m. Con 45° se obtiene el MÁXIMO alcance posible para esa velocidad inicial, porque sen(2 × 45°) = sen(90°) = 1 (su valor máximo)." },
+  { n:52, t:"C", tm:"Movimiento Parabólico", p:"Un proyectil se lanza con $v_0 = 20$ m/s a un ángulo de 30°. ¿Cuál es la altura máxima que alcanza? ($g = 10$ m/s², sen 30° = 0.5)", o:["2.5 m","5 m","10 m","20 m"], a:1, tip:"h_max = (v₀ · sen30°)² ÷ (2g) = (20 × 0.5)² ÷ (2 × 10) = (10)² ÷ 20 = 100 ÷ 20 = 5 m. Solo la componente vertical de la velocidad (v₀·senθ = 10 m/s) determina la altura máxima." },
+  { n:53, t:"C", tm:"Leyes de Newton", p:"¿Cuánto pesa un objeto de 12 kg en la superficie de la Tierra? ($g = 10$ m/s²)", o:["12 N","60 N","120 N","1200 N"], a:2, tip:"Peso = m · g = 12 kg × 10 m/s² = 120 N. La masa (12 kg) es una propiedad invariable del objeto. El peso (120 N) es la fuerza gravitacional y varía según el valor de g en cada lugar." },
+  { n:54, t:"C", tm:"Leyes de Newton", p:"Se aplica una fuerza de 75 N a un objeto de 5 kg sobre una superficie sin rozamiento. ¿Cuál es la aceleración que adquiere?", o:["0.07 m/s²","15 m/s²","70 m/s²","375 m/s²"], a:1, tip:"a = F ÷ m = 75 ÷ 5 = 15 m/s². Sin rozamiento, toda la fuerza aplicada se convierte en aceleración. Si hubiera rozamiento: a = (F − f_rozamiento) ÷ m." },
+  { n:55, t:"C", tm:"Dinámica Lineal", p:"Un bloque de 6 kg se desliza sobre una superficie horizontal. El coeficiente de rozamiento cinético es $\\mu_c = 0.4$ ($g = 10$ m/s²). ¿Cuánto vale la fuerza de rozamiento?", o:["2.4 N","16 N","24 N","60 N"], a:2, tip:"Primero: fuerza normal N = m · g = 6 × 10 = 60 N (en superficie horizontal, N = peso). Luego: f = μ · N = 0.4 × 60 = 24 N. Siempre calcula primero la fuerza normal antes de calcular la fricción." },
+  { n:56, t:"C", tm:"Dinámica Lineal", p:"Se empuja una caja de 8 kg con una fuerza de 60 N. La fuerza de rozamiento es 20 N. ¿Cuál es la aceleración resultante?", o:["3 m/s²","5 m/s²","7.5 m/s²","10 m/s²"], a:1, tip:"Primero: fuerza neta = 60 − 20 = 40 N (la fricción se resta porque actúa en sentido contrario al movimiento). Luego: a = F_neta ÷ m = 40 ÷ 8 = 5 m/s². Siempre resta la fricción ANTES de aplicar F = m·a." },
+  { n:57, t:"C", tm:"Estática", p:"Un bloque de 5 kg está sobre un plano inclinado a 37°. ¿Cuál es la componente del peso <strong>paralela al plano</strong> (que tiende a deslizar el bloque)? (sen 37° = 0.6; $g = 10$ m/s²)", o:["20 N","30 N","40 N","50 N"], a:1, tip:"Componente paralela = m · g · sen37° = 5 × 10 × 0.6 = 30 N. Esta fuerza actúa a lo largo del plano, hacia abajo del plano inclinado, y tiende a deslizar el bloque. La componente perpendicular (normal) sería: m·g·cos37° = 5×10×0.8 = 40 N." },
+  { n:58, t:"C", tm:"Trabajo Mecánico", p:"Se arrastra una caja una distancia de 10 m aplicando una fuerza de 80 N a un ángulo de 60° respecto al suelo. ¿Cuánto trabajo se realiza? (cos 60° = 0.5)", o:["200 J","400 J","692 J","800 J"], a:1, tip:"W = F · d · cos60° = 80 × 10 × 0.5 = 400 J. El ángulo de 60° reduce el trabajo efectivo a la mitad respecto a si la fuerza fuera horizontal (0°). Si la fuerza fuera perpendicular al suelo (90°), el trabajo sería cero." },
+  { n:59, t:"C", tm:"Potencia Mecánica", p:"Una grúa eleva un cuerpo de 400 kg hasta una altura de 15 m en un tiempo de 20 s ($g = 10$ m/s²). ¿Cuál es la potencia de la grúa?", o:["1500 W","3000 W","6000 W","30000 W"], a:1, tip:"Paso 1: W = m · g · h = 400 × 10 × 15 = 60 000 J. Paso 2: P = W ÷ t = 60 000 ÷ 20 = 3 000 W = 3 kW. Siempre calcula primero el trabajo total y luego divides entre el tiempo." },
+  { n:60, t:"C", tm:"Potencia Mecánica", p:"Un motor mantiene un vehículo en movimiento constante aplicando una fuerza de 600 N a una velocidad de 25 m/s. ¿Cuál es la potencia del motor?", o:["24 W","625 W","6 000 W","15 000 W"], a:3, tip:"Usando la fórmula directa P = F · v = 600 × 25 = 15 000 W = 15 kW (equivale a unos 20 HP). Esta fórmula es conveniente cuando te dan la fuerza y la velocidad, sin necesitar calcular el trabajo ni el tiempo." },
+  { n:61, t:"C", tm:"Energía Mecánica", p:"¿Cuál es la energía cinética de un automóvil de 1 200 kg que viaja a 20 m/s?", o:["24 000 J","120 000 J","240 000 J","480 000 J"], a:2, tip:"Ec = ½ · m · v² = ½ × 1200 × (20)² = ½ × 1200 × 400 = 240 000 J = 240 kJ. El error más frecuente es olvidar el factor ½, lo que daría 480 000 J (respuesta D, que es la trampa)." },
+  { n:62, t:"C", tm:"Energía Mecánica", p:"¿Cuál es la energía potencial gravitatoria de un cuerpo de 6 kg ubicado a 12 m de altura? ($g = 10$ m/s²)", o:["72 J","360 J","720 J","1 440 J"], a:2, tip:"Ep = m · g · h = 6 × 10 × 12 = 720 J. La Ep crece de forma LINEAL con la altura (si la altura se duplica, Ep también se duplica). Esto es diferente de la energía cinética, que crece con el cuadrado de la velocidad." },
+  { n:63, t:"C", tm:"Energía Mecánica", p:"Un objeto parte del reposo desde una altura de 45 m y baja sin rozamiento. ¿Con qué velocidad llega al suelo? ($g = 10$ m/s²)", o:["15 m/s","20 m/s","30 m/s","45 m/s"], a:2, tip:"Por conservación de energía: Ep_inicial = Ec_final → m·g·h = ½·m·v². La masa se cancela: v = √(2·g·h) = √(2 × 10 × 45) = √900 = 30 m/s. La masa no influye en la velocidad final (igual que en caída libre)." },
+  { n:64, t:"C", tm:"Energía Mecánica", p:"Una pelota de 3 kg cae desde una altura de 8 m partiendo del reposo. ¿Cuál es su energía cinética justo antes de llegar al suelo? ($g = 10$ m/s², sin rozamiento)", o:["30 J","120 J","240 J","720 J"], a:2, tip:"Por conservación de energía, toda la Ep inicial se convierte en Ec al llegar al suelo: Ec_final = Ep_inicial = m · g · h = 3 × 10 × 8 = 240 J. No es necesario calcular la velocidad para llegar a la respuesta." },
+  { n:65, t:"C", tm:"Energía Mecánica", p:"Un cuerpo de 4 kg se encuentra a 5 m de altura y se mueve a 6 m/s. ¿Cuál es su energía mecánica total? ($g = 10$ m/s²)", o:["72 J","200 J","272 J","400 J"], a:2, tip:"Ec = ½ × 4 × 6² = ½ × 4 × 36 = 72 J. Ep = 4 × 10 × 5 = 200 J. Energía mecánica total = Ec + Ep = 72 + 200 = 272 J. Siempre se suman AMBAS formas de energía mecánica." },
+  { n:66, t:"C", tm:"Leyes de Newton", p:"¿Cuánto pesa un astronauta de 80 kg en la superficie de la Luna? ($g_{Luna} = 1.6$ m/s²)", o:["12.8 N","50 N","128 N","784 N"], a:2, tip:"P = m · g_Luna = 80 × 1.6 = 128 N. En la Tierra pesaría: 80 × 9.8 = 784 N (≈ 6 veces más). La MASA del astronauta sigue siendo 80 kg en cualquier lugar del universo; solo cambia su PESO según la gravedad local." },
+  { n:67, t:"C", tm:"Trabajo Mecánico", p:"Un automóvil de 1 000 kg viaja a 30 m/s y se detiene completamente en 150 m. ¿Qué fuerza de frenado promedio actuó sobre él?", o:["1 500 N","3 000 N","6 000 N","9 000 N"], a:1, tip:"El trabajo del freno debe igualar la energía cinética inicial: F · d = ½ · m · v² → F = (m · v²) ÷ (2 · d) = (1000 × 900) ÷ (2 × 150) = 900 000 ÷ 300 = 3 000 N. El freno convierte la energía cinética en calor." },
+  { n:68, t:"C", tm:"MRUV", p:"Un objeto viaja a 10 m/s y se le aplica una aceleración de 3 m/s² durante 4 s. ¿Cuánta distancia recorre en ese tiempo?", o:["28 m","40 m","64 m","128 m"], a:2, tip:"x = v₀·t + ½·a·t² = 10×4 + ½×3×16 = 40 + 24 = 64 m. Como v₀ ≠ 0, el término v₀·t NO desaparece (a diferencia del caso en que parte del reposo). Ambos términos contribuyen a la distancia total." },
+  { n:69, t:"C", tm:"Estática", p:"Un bloque de 4 kg descansa sobre un plano inclinado a 53°. ¿Cuál es la fuerza normal que ejerce el plano sobre el bloque? (cos 53° = 0.6; $g = 10$ m/s²)", o:["16 N","24 N","32 N","40 N"], a:1, tip:"N = m · g · cos53° = 4 × 10 × 0.6 = 24 N. En un plano inclinado, la fuerza normal NO es igual al peso (N ≠ m·g), sino a la componente del peso perpendicular al plano. Solo en superficies horizontales se cumple N = m·g." },
+  { n:70, t:"C", tm:"MRU", p:"Un auto circula a 108 km/h. ¿A cuántos metros por segundo equivale esa velocidad?", o:["20 m/s","25 m/s","30 m/s","35 m/s"], a:2, tip:"108 km/h ÷ 3.6 = 30 m/s. El factor de conversión es 3.6 (porque 1 km/h = 1000 m / 3600 s = 1/3.6 m/s). Memoriza estas equivalencias para el examen: 36 km/h = 10 m/s; 72 km/h = 20 m/s; 108 km/h = 30 m/s; 144 km/h = 40 m/s." }
+];
+
+const TSEC = 30;
+const TOTAL = QS.length;
+
+// Estado de la aplicación
+let stu = { n: '', a: '', area: '' };
+let idx = 0;
+let ans = [];
+let timer = null;
+let timeLeft = 0;
+let done = false;
+let pickedArea = '';
+let transitioning = false;
+
+const areaLbl = {
+  biomedicas: '🧬 Biomédicas',
+  ingenierias: '⚙️ Ingenierías',
+  sociales: '🌐 Sociales'
+};
+const tipoLbl = { T: 'TEORÍA', F: 'FÓRMULA', U: 'UNIDAD', C: 'CÁLCULO' };
+
+// ----- VALIDACIÓN DE ENTRADA -----
+function sanitizeInput(str) {
+  if (!str) return '';
+  // Eliminar espacios al inicio/final, limitar a 50 caracteres y permitir solo letras, espacios, tildes y apóstrofes
+  let cleaned = str.trim().substring(0, 50);
+  cleaned = cleaned.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s']/g, '');
+  return cleaned;
+}
+
+function selArea(ar, el) {
+  pickedArea = ar;
+  document.querySelectorAll('.area-node').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  playUIClick();
+  chk();
+}
+
+function chk() {
+  const n = sanitizeInput(document.getElementById('inp-n').value);
+  const a = sanitizeInput(document.getElementById('inp-a').value);
+  const btn = document.getElementById('btn-start');
+  if (n && a && pickedArea) btn.classList.add('ready');
+  else btn.classList.remove('ready');
+}
+
+function startExam() {
+  stu.n = sanitizeInput(document.getElementById('inp-n').value);
+  stu.a = sanitizeInput(document.getElementById('inp-a').value);
+  stu.area = pickedArea;
+  idx = 0;
+  ans = [];
+  transitioning = false;
+  playStart();
+  sw('screen-exam');
+  setTimeout(renderQ, 400);
+}
+
+// ----- RENDERIZADO DE PREGUNTAS -----
+function renderQ() {
+  done = false;
+  timeLeft = TSEC;
+  transitioning = false;
+  const q = QS[idx];
+  document.getElementById('bar-st').innerHTML = `<strong>${stu.n} ${stu.a}</strong> · ${areaLbl[stu.area]}`;
+  document.getElementById('bar-ctr').textContent = `${idx + 1} / ${TOTAL}`;
+  document.getElementById('bar-fill').style.width = Math.round((idx / TOTAL) * 100) + '%';
+  
+  const okCount = ans.filter(a => a.ok).length;
+  const errCount = ans.filter(a => !a.ok).length;
+  document.getElementById('bar-ok').textContent = `${okCount} ✓`;
+  document.getElementById('bar-err').textContent = `${errCount} ✗`;
+
+  const w = document.getElementById('qw');
+  const optLetters = ['A', 'B', 'C', 'D'];
+  let optHtml = '';
+  for (let oi = 0; oi < q.o.length; oi++) {
+    const isForm = q.o[oi].indexOf('$') !== -1;
+    optHtml += `<div class="opt${isForm ? ' is-formula' : ''}" id="o${oi}" onclick="pick(${oi})">` +
+      `<span class="opt-letter">${optLetters[oi]}</span>` +
+      `<span class="opt-text">${q.o[oi]}</span></div>`;
+  }
+  const isLast = idx >= TOTAL - 1;
+
+  w.innerHTML = `<div class="timer-hud">
+    <div class="timer-arc arc-ok" id="tarc">
+      <svg width="60" height="60" viewBox="0 0 60 60"><circle class="arc-bg" cx="30" cy="30" r="25"/><circle class="arc-fill" id="arc-bar" cx="30" cy="30" r="25"/></svg>
+      <div class="arc-num" id="arc-num">${TSEC}</div>
+    </div>
+    <div class="timer-info"><strong>${TSEC} SEG</strong> por pregunta<br>Sin respuesta = respuesta incorrecta</div>
+  </div>
+  <div class="q-card ${q.t}" id="qc">
+    <div class="q-corner-tag"><span class="q-tag-dot"></span>${tipoLbl[q.t]}</div>
+    <div class="q-tema">◈ ${q.tm}</div>
+    <div class="q-text" id="qtext">${q.p}</div>
+    <div class="options" id="opts">${optHtml}</div>
+    <div class="timeout-badge" id="tob">⚠ TIEMPO AGOTADO — respuesta correcta marcada</div>
+    <div class="tip-box" id="tipb"><div class="tip-lbl" id="tipl"></div><span id="tipt"></span></div>
+  </div>
+  <div class="next-row">
+    <div class="result-badge" id="rst"></div>
+    <button class="btn-next" id="btn-nx" onclick="nxt()">
+      ${isLast ? 'VER RESULTADO' : 'SIGUIENTE'}
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+    </button>
+  </div>`;
+
+  if (typeof renderMathInElement !== 'undefined') {
+    renderMathInElement(document.getElementById('qc'), {
+      delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+      throwOnError: false
+    });
+  }
+
+  if (typeof gsap !== 'undefined') {
+    gsap.fromTo('#qc', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' });
+    gsap.fromTo('.opt', { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.05, delay: 0.1, ease: 'power2.out' });
+  }
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timer);
+  const circ = 157;
+  timer = setInterval(() => {
+    timeLeft--;
+    const arcBar = document.getElementById('arc-bar');
+    const arcNum = document.getElementById('arc-num');
+    const tarc = document.getElementById('tarc');
+    if (!arcBar) { clearInterval(timer); return; }
+    const p = timeLeft / TSEC;
+    arcBar.style.strokeDashoffset = circ * (1 - p);
+    arcNum.textContent = timeLeft;
+    tarc.className = 'timer-arc ' + (p > 0.5 ? 'arc-ok' : p > 0.25 ? 'arc-mid' : 'arc-low');
+    if (timeLeft <= 0) { clearInterval(timer); if (!done) timeout(); }
+  }, 1000);
+}
+
+function pick(i) {
+  if (done) return;
+  done = true;
+  clearInterval(timer);
+  const q = QS[idx];
+  const ok = (i === q.a);
+  ans.push({ q: q.n, sel: i, ok, to: false });
+  playUIClick();
+  setTimeout(() => { if (ok) playCorrect(); else playWrong(); }, 50);
+
+  document.querySelectorAll('.opt').forEach((el, j) => {
+    el.classList.add('dis');
+    if (j === q.a) el.classList.add('correct');
+    else if (j === i) el.classList.add('wrong');
+  });
+
+  const qc = document.getElementById('qc');
+  qc.classList.add(ok ? 'correct' : 'wrong');
+  showTip(ok ? '✓ CORRECTO' : '✗ INCORRECTO', q.tip, ok ? 'ok-tip' : 'wrong-tip');
+
+  const rst = document.getElementById('rst');
+  rst.className = 'result-badge ' + (ok ? 'ok' : 'err');
+  rst.innerHTML = ok ? '◈ CORRECTO' : '◈ INCORRECTO';
+  document.getElementById('btn-nx').classList.add('show');
+
+  if (typeof gsap !== 'undefined') {
+    gsap.fromTo('#rst', { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' });
+  }
+}
+
+function timeout() {
+  done = true;
+  const q = QS[idx];
+  ans.push({ q: q.n, sel: -1, ok: false, to: true });
+  playWrong();
+
+  document.querySelectorAll('.opt').forEach((el, j) => {
+    el.classList.add('dis');
+    if (j === q.a) el.classList.add('correct');
+  });
+
+  document.getElementById('tob').classList.add('show');
+  showTip('⏱ TIEMPO AGOTADO', q.tip, 'wrong-tip');
+
+  const rst = document.getElementById('rst');
+  rst.className = 'result-badge to';
+  rst.innerHTML = '◈ TIEMPO AGOTADO';
+  document.getElementById('btn-nx').classList.add('show');
+}
+
+function showTip(lbl, txt, cls) {
+  const tb = document.getElementById('tipb');
+  document.getElementById('tipl').textContent = lbl;
+  document.getElementById('tipt').textContent = txt;
+  tb.className = 'tip-box show ' + (cls || '');
+}
+
+function nxt() {
+  if (transitioning) return;
+  transitioning = true;
+  clearInterval(timer);
+  playNext();
+  idx++;
+  if (idx >= TOTAL) {
+    showResults();
+    return;
+  }
+  if (typeof gsap !== 'undefined') {
+    gsap.to('#qc', { opacity: 0, x: -40, duration: 0.22, ease: 'power2.in', onComplete: renderQ });
+  } else {
+    renderQ();
+  }
+}
+
+// ----- RESULTADOS -----
+function showResults() {
+  clearInterval(timer);
+  playFinish();
+  sw('screen-results');
+
+  const stats = {
+    ok: ans.filter(a => a.ok).length,
+    to: ans.filter(a => a.to).length,
+    total: TOTAL
+  };
+  stats.err = stats.total - stats.ok; // total no correctas (incluye timeouts)
+  stats.incorrect = stats.err - stats.to; // incorrectas sin timeout
+
+  const pct = Math.round((stats.ok / stats.total) * 100);
+  const nombre = stu.n;
+
+  // Agrupar por tema
+  const temas = {};
+  QS.forEach(q => {
+    if (!temas[q.tm]) temas[q.tm] = { tot: 0, ok: 0 };
+    temas[q.tm].tot++;
+    const a = ans.find(a => a.q === q.n);
+    if (a && a.ok) temas[q.tm].ok++;
+  });
+
+  const record = {
+    id: Date.now(),
+    fecha: new Date().toLocaleString('es-PE'),
+    nombre: stu.n,
+    apellido: stu.a,
+    area: stu.area,
+    puntaje: pct,
+    correctas: stats.ok,
+    incorrectas: stats.incorrect,
+    sinTiempo: stats.to,
+    total: stats.total,
+    temas
+  };
+  dbSave(record);
+  sendToSheets(record);
+
+  // Renderizado de resultados
+  document.getElementById('r-st').textContent = `${stu.n} ${stu.a} · ${areaLbl[stu.area]}`;
+  const sc = document.getElementById('r-score');
+  sc.textContent = pct;
+  sc.className = 'r-hero-score ' + (pct >= 70 ? 'great' : pct >= 50 ? 'mid' : 'low');
+  document.getElementById('r-pct').textContent = `${pct} PUNTOS SOBRE 100  ·  ${stats.ok} DE ${stats.total} CORRECTAS`;
+
+  // Mensaje motivador
+  const motivPool = [
+    [90, ['Sistema detecta rendimiento EXCEPCIONAL, ' + nombre + '. Nivel de dominio: élite. El examen de admisión no representará obstáculo alguno.',
+          'Análisis completo: rendimiento en el percentil 95. ' + nombre + ', estás más que preparado. El cupo es tuyo.',
+          'Diagnóstico positivo, ' + nombre + '. Cobertura conceptual sobresaliente. Recomendación del sistema: proceder con confianza al examen.']],
+    [75, [nombre + ', base sólida confirmada. Módulos con margen de mejora identificados. Refuerzo focalizado garantizará resultado óptimo.',
+          'Rendimiento superior a la media, ' + nombre + '. Sistema recomienda revisar temas marcados en rojo. Éxito alcanzable con práctica adicional.',
+          'Diagnóstico favorable, ' + nombre + '. Potencial de mejora del 15-20% con repaso dirigido. Sigue adelante.']],
+    [55, [nombre + ', base en construcción detectada. El sistema identifica los módulos críticos. Enfócate en fórmulas y cálculo — representan el 60% del examen.',
+          'Análisis completado, ' + nombre + '. Áreas de oportunidad: fórmulas y resolución numérica. Cada práctica adicional suma puntos reales.',
+          'Diagnóstico intermedio, ' + nombre + '. Con 2-3 sesiones de repaso intensivo, el sistema proyecta mejora significativa.']],
+    [0, [nombre + ', el sistema registra tu primer intento. Todo gran resultado empieza desde aquí. Revisa los tips de cada pregunta y regresa más fuerte.',
+         'Diagnóstico inicial completado, ' + nombre + '. El camino al éxito está mapeado. La perseverancia es el algoritmo que nunca falla.',
+         nombre + ', este resultado es solo el punto de partida. El sistema detecta potencial. La práctica constante es la única variable que necesitas.']]
+  ];
+  const pool = motivPool.find(m => pct >= m[0])[1];
+  document.getElementById('r-msg').textContent = pool[Math.floor(Math.random() * pool.length)];
+
+  document.getElementById('r-ok').textContent = stats.ok;
+  document.getElementById('r-err').textContent = stats.incorrect;
+  document.getElementById('r-to').textContent = stats.to;
+
+  const temasArr = Object.entries(temas).map(([tm, d]) => ({
+    tm, ok: d.ok, tot: d.tot, pct: d.tot ? Math.round((d.ok / d.tot) * 100) : 0
+  }));
+  temasArr.sort((a, b) => b.pct - a.pct);
+  const best = temasArr[0];
+  const worst = temasArr[temasArr.length - 1];
+
+  document.getElementById('r-hl').innerHTML =
+    `<div class="r-hl best"><div class="r-hl-head"><span class="r-hl-icon">↑</span> PUNTO FUERTE</div><div class="r-hl-tema">${best.tm}</div><div class="r-hl-score">${best.ok} de ${best.tot} correctas · ${best.pct}%</div></div>` +
+    `<div class="r-hl worst"><div class="r-hl-head"><span class="r-hl-icon">↓</span> A MEJORAR</div><div class="r-hl-tema">${worst.tm}</div><div class="r-hl-score">${worst.ok} de ${worst.tot} correctas · ${worst.pct}%</div></div>`;
+
+  const PALETTE = {
+    'Análisis Vectorial': '#00c8ff',
+    'MRU': '#00ff88',
+    'MRUV': '#f59e0b',
+    'Caída Libre': '#ff8c42',
+    'Movimiento Parabólico': '#ff3355',
+    'Leyes de Newton': '#4cc9f0',
+    'Estática': '#f72585',
+    'Dinámica Lineal': '#aa44ff',
+    'Trabajo Mecánico': '#3a86ff',
+    'Potencia Mecánica': '#06d6a0',
+    'Energía Mecánica': '#38bdf8'
+  };
+
+  let bkHtml = '';
+  Object.entries(temas).forEach(([tm, d]) => {
+    const p = d.tot ? Math.round((d.ok / d.tot) * 100) : 0;
+    const col = PALETTE[tm] || '#00c8ff';
+    const scoreCol = p >= 70 ? '#00ff88' : p >= 40 ? '#f59e0b' : '#ff3355';
+    bkHtml += `<div class="bd-row"><span class="bd-lbl">${tm}</span><div class="bd-track"><div class="bd-bar" style="width:0%;background:${col};color:${col}" data-w="${p}"></div></div><span class="bd-sc" style="color:${scoreCol}">${d.ok}/${d.tot}</span></div>`;
+  });
+  document.getElementById('r-bk').innerHTML = bkHtml;
+
+  setTimeout(() => {
+    document.querySelectorAll('.bd-bar').forEach(b => {
+      b.style.transition = 'width 1.2s cubic-bezier(.16,1,.3,1)';
+      b.style.width = b.dataset.w + '%';
+      b.style.boxShadow = '0 0 8px ' + b.style.color;
+    });
+  }, 300);
+
+  if (typeof gsap !== 'undefined') {
+    gsap.fromTo('.r-hero', { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' });
+    gsap.fromTo('.r-message', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, delay: 0.2, ease: 'power2.out' });
+    gsap.fromTo('.r-stat-card', { opacity: 0, y: 20, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, stagger: 0.08, delay: 0.3, ease: 'back.out(1.5)' });
+    gsap.fromTo('.r-hl', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.1, delay: 0.5, ease: 'power2.out' });
+    gsap.fromTo('.r-breakdown', { opacity: 0 }, { opacity: 1, duration: 0.4, delay: 0.7 });
+  }
+}
+
+function retry() {
+  clearInterval(timer);
+  playUIClick();
+  idx = 0;
+  ans = [];
+  transitioning = false;
+  stu = { n: '', a: '', area: '' };
+  sw('screen-register');
+  document.getElementById('inp-n').value = '';
+  document.getElementById('inp-a').value = '';
+  document.querySelectorAll('.area-node').forEach(c => c.classList.remove('selected'));
+  pickedArea = '';
+  document.getElementById('btn-start').classList.remove('ready');
+}
+
+// ----- LOCAL STORAGE -----
+const DB_KEY = 'neural_exam_v1';
+function dbSave(r) {
+  try {
+    const data = dbLoad();
+    data.push(r);
+    localStorage.setItem(DB_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function dbLoad() {
+  try {
+    const r = localStorage.getItem(DB_KEY);
+    return r ? JSON.parse(r) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function showToast(msg, col = 'neon') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  const c = { neon: 'rgba(0,255,136,.08)', amber: 'rgba(255,170,0,.08)', red: 'rgba(255,51,85,.08)' };
+  const bc = { neon: 'rgba(0,255,136,.3)', amber: 'rgba(255,170,0,.3)', red: 'rgba(255,51,85,.3)' };
+  const tc = { neon: 'var(--neon)', amber: 'var(--amber)', red: 'var(--red)' };
+  t.style.background = c[col] || c.neon;
+  t.style.borderColor = bc[col] || bc.neon;
+  t.style.color = tc[col] || tc.neon;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ----- GOOGLE SHEETS (via google.script.run) -----
+function sendToSheets(record) {
+  const el = document.getElementById('sheets-status');
+  if (!el) return;
+  el.style.display = 'block';
+  el.className = 'sheets-status sheets-saving';
+  el.textContent = '⏳ SINCRONIZANDO CON GOOGLE SHEETS...';
+
+  google.script.run
+    .withSuccessHandler(() => {
+      el.className = 'sheets-status sheets-ok';
+      el.textContent = '◈ GUARDADO EN GOOGLE SHEETS';
+      showToast('◈ Resultado guardado', 'neon');
+    })
+    .withFailureHandler((err) => {
+      console.error('Error al guardar en Sheets:', err);
+      el.className = 'sheets-status sheets-err';
+      el.textContent = '✗ ERROR DE CONEXIÓN — guardado local OK';
+      showToast('Guardado localmente', 'amber');
+    })
+    .guardarResultado(
+      record.fecha,
+      record.nombre,
+      record.apellido,
+      record.area,
+      record.puntaje,
+      record.correctas,
+      record.incorrectas,
+      record.sinTiempo,
+      record.total
+    );
+}
+
+// ----- KEYBOARD -----
+document.getElementById('inp-n').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('inp-a').focus();
+});
+document.getElementById('inp-a').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const btn = document.getElementById('btn-start');
+    if (btn.classList.contains('ready')) startExam();
+  }
+});
+</script>
+</body>
+</html>
